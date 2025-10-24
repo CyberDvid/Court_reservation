@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Court Selection</title>
     <style>
         body {
@@ -26,6 +26,8 @@
             align-items: center;
             gap: 20px;
             margin-top: 30px;
+            flex-wrap: wrap;
+            padding: 0 20px;
         }
         .court-card {
             background-color: rgba(0, 0, 0, 0.6);
@@ -35,7 +37,6 @@
             color: white;
             width: 300px;
             transition: all 0.3s ease;
-            cursor: pointer;
             position: relative;
             overflow: hidden;
         }
@@ -79,19 +80,25 @@
         .court-card:hover h2 {
             color: #4CAF50;
         }
+        .button-group {
+            margin-top: 15px;
+        }
         .book-button {
-            background-color: #007D14;
-            color: white;
-            border: none;
-            padding: 10px 20px;
+            display: inline-block;
+            padding: 10px 15px;
             border-radius: 5px;
             cursor: pointer;
             transition: all 0.3s ease;
             position: relative;
             overflow: hidden;
+            margin: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            border: none;
+            background-color: #007D14;
+            color: white;
         }
         .book-button:hover {
-            background-color: #005c0f;
             transform: scale(1.05);
         }
         .book-button:active {
@@ -122,23 +129,31 @@
 <div class="court-container">
     <div class="court-card">
         <h2>COURT 1</h2>
-        <img src="1.jpg" alt="Court 1">
-        <button class="book-button" onclick="window.location.href='booking_process.php?court=1'">Book Now</button>
+        <img src="1.jpg" alt="Court 1" />
+        <div class="button-group">
+            <button class="book-button" onclick="window.location.href='booking_process.php?court=1'">Book Now</button>
+        </div>
     </div>
     <div class="court-card">
         <h2>COURT 2</h2>
-        <img src="2.jpg" alt="Court 2">
-        <button class="book-button" onclick="window.location.href='booking_process.php?court=2'">Book Now</button>
+        <img src="2.jpg" alt="Court 2" />
+        <div class="button-group">
+            <button class="book-button" onclick="window.location.href='booking_process.php?court=2'">Book Now</button>
+        </div>
     </div>
     <div class="court-card">
         <h2>COURT 3</h2>
-        <img src="3.jpg" alt="Court 3">
-        <button class="book-button" onclick="window.location.href='booking_process.php?court=3'">Book Now</button>
+        <img src="3.jpg" alt="Court 3" />
+        <div class="button-group">
+            <button class="book-button" onclick="window.location.href='booking_process.php?court=3'">Book Now</button>
+        </div>
     </div>
     <div class="court-card">
         <h2>COURT 4</h2>
-        <img src="4.jpg" alt="Court 4">
-        <button class="book-button" onclick="window.location.href='booking_process.php?court=4'">Book Now</button>
+        <img src="4.jpg" alt="Court 4" />
+        <div class="button-group">
+            <button class="book-button" onclick="window.location.href='booking_process.php?court=4'">Book Now</button>
+        </div>
     </div>
 </div>
 
