@@ -1,3 +1,6 @@
+<?php
+require_once __DIR__ . '/../app/bootstrap.php';
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,7 +10,7 @@
 <style>
 body {
     font-family: Arial, sans-serif;
-    background-image: url('1.png');
+    background-image: url('assets/images/1.png');
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
@@ -47,7 +50,6 @@ button {
 }
 button:hover { background-color: #005f0e; }
 
-/* GCash Modal */
 .modal {
     display: none;
     position: fixed;
@@ -172,7 +174,6 @@ button:hover { background-color: #005f0e; }
     outline: none;
 }
 
-/* Reference Input (Inline) */
 .reference-input {
     display: none;
     margin-top: 15px;
@@ -190,7 +191,6 @@ button:hover { background-color: #005f0e; }
     border-radius: 6px;
 }
 
-/* Validation Modal */
 #validation-modal {
     display: none;
     position: fixed;
@@ -242,7 +242,6 @@ button:hover { background-color: #005f0e; }
     background-color: #007D14;
 }
 
-/* Duplicate Modal */
 #duplicate-modal {
     display: none;
     position: fixed;
@@ -294,7 +293,6 @@ button:hover { background-color: #005f0e; }
     background-color: #007D14;
 }
 
-/* Booking Result Modal */
 #booking-result-modal {
     display: none;
     position: fixed;
@@ -391,7 +389,6 @@ button:hover { background-color: #005f0e; }
         </select>
     </div>
 
-    <!-- Reference Number Field (Inline) -->
     <div class="form-group reference-input" id="reference-field">
         <label for="reference_no">Reference Number:</label>
         <input type="text" id="reference_no" name="reference_no" placeholder="Enter 13-character reference number" maxlength="13">
@@ -406,12 +403,10 @@ button:hover { background-color: #005f0e; }
 </form>
 </div>
 
-<!-- GCash Modal -->
 <div id="payment-modal" class="modal">
     <div class="modal-content" id="payment-modal-content"></div>
 </div>
 
-<!-- Validation Modal -->
 <div id="validation-modal" class="modal">
     <div class="modal-content">
         <h3>⚠️ Invalid</h3>
@@ -422,7 +417,6 @@ button:hover { background-color: #005f0e; }
     </div>
 </div>
 
-<!-- Duplicate Modal -->
 <div id="duplicate-modal" class="modal">
     <div class="modal-content">
         <h3>⚠️ Duplicate Reference Number</h3>
@@ -433,7 +427,6 @@ button:hover { background-color: #005f0e; }
     </div>
 </div>
 
-<!-- Booking Result Modal -->
 <div id="booking-result-modal" class="modal">
     <div class="modal-content">
         <h3>Booking Result</h3>
@@ -453,47 +446,37 @@ function calculatePayment() {
     const method = document.getElementById('payment').value;
     const total = document.getElementById('total_payment');
 
-    // Only calculate if both times are set
     if (!start || !end) {
         total.value = '';
         return;
     }
 
-    // Parse hours and minutes
     const startH = parseInt(start.split(':')[0]);
     const startM = parseInt(start.split(':')[1]);
     const endH = parseInt(end.split(':')[0]);
     const endM = parseInt(end.split(':')[1]);
 
-    // Calculate duration in hours
     let diff = (endH + endM/60) - (startH + startM/60);
 
-    // Validate time
     if (diff <= 0) {
         total.value = '';
         alert('End time must be after start time.');
         return;
     }
 
-    // Calculate base price
     let basePrice = diff * pricePerHour;
 
-    // Apply discount for onsite (50% downpayment)
     let finalAmount = method === 'onsite' ? basePrice / 2 : basePrice;
 
-    // Format to 2 decimal places
     total.value = finalAmount.toFixed(2);
 }
 
-// Add event listeners for all relevant fields
 document.querySelectorAll('#start_time, #end_time, #payment')
 .forEach(el => el.addEventListener('change', calculatePayment));
 
-// Also trigger on input (for real-time update)
 document.querySelectorAll('#start_time, #end_time, #payment')
 forEach(el => el.addEventListener('input', calculatePayment));
 
-// Prevent submission until valid
 function validatePeople(){
     const people = parseInt(document.getElementById('people').value);
     if(people !== 8){ 
@@ -511,12 +494,11 @@ function handlePaymentChange() {
     const modalContent = document.getElementById('payment-modal-content');
     const total = parseFloat(document.getElementById('total_payment').value);
 
-    // Set common content
     modalContent.classList.add('gcash-style');
     modalContent.innerHTML = `
         <div class="gcash-card">
-            <div class="gcash-logo"><img src="gcash.png" alt="GCash" /></div>
-            <div class="gcash-qr"><img src="qr.png" alt="GCash QR" /></div>
+            <div class="gcash-logo"><img src="assets/images/gcash.png" alt="GCash" /></div>
+            <div class="gcash-qr"><img src="assets/images/qr.png" alt="GCash QR" /></div>
             <div class="gcash-fee">Transfer fees may apply.</div>
             <div class="gcash-name">MET*RE SQ.**</div>
             <div class="gcash-meta">
@@ -526,7 +508,6 @@ function handlePaymentChange() {
             <button class="gcash-ok" onclick="closePaymentModal()">OK</button>
         </div>`;
 
-    // Adjust text for Onsite
     if(method === 'onsite') {
         modalContent.querySelector('.gcash-fee').textContent = 'Pay 50% downpayment via GCash.';
         modalContent.querySelector('.gcash-row .label').textContent = 'Downpayment:';
@@ -535,9 +516,8 @@ function handlePaymentChange() {
 
     modal.style.display = 'flex';
 
-    // Show or hide reference field
     const refField = document.getElementById('reference-field');
-    refField.style.display = 'block'; // Always show for both GCash and Onsite
+    refField.style.display = 'block';
 }
 
 function closePaymentModal() {
@@ -551,23 +531,19 @@ function confirmPayment() {
     const method = document.getElementById('payment').value;
     const referenceNo = document.getElementById('reference_no').value.trim();
 
-    // Basic validation
     if (!fullname || !contact || !totalPayment) {
         showValidationModal('⚠️ Please fill all required fields!');
         return;
     }
 
-    // Get start and end times
     const startTime = document.getElementById('start_time').value;
     const endTime = document.getElementById('end_time').value;
 
-    // Validate start and end times
     if (!startTime || !endTime) {
         showValidationModal('⚠️ Please select both start and end time.');
         return;
     }
 
-    // Validate that end time is after start time
     const start = new Date(`2000-01-01T${startTime}`);
     const end = new Date(`2000-01-01T${endTime}`);
 
@@ -576,21 +552,18 @@ function confirmPayment() {
         return;
     }
 
-    // Validate reference number for both GCash and Onsite
     if (!referenceNo) {
         showValidationModal('⚠️ Please enter your reference number.');
         document.getElementById('reference_no').focus();
         return;
     }
 
-    // Validate length: Must be exactly 13 characters
     if (referenceNo.length !== 13) {
         showValidationModal('⚠️ Reference number must be exactly 13 characters long.');
         document.getElementById('reference_no').focus();
         return;
     }
 
-    // Optional: Validate format (alphanumeric only)
     const regex = /^[a-zA-Z0-9]+$/;
     if (!regex.test(referenceNo)) {
         showValidationModal('⚠️ Reference number can only contain letters and numbers.');
@@ -598,7 +571,6 @@ function confirmPayment() {
         return;
     }
 
-    // Check for duplicate reference number (real-time)
     fetch('check_reference.php?reference=' + encodeURIComponent(referenceNo))
         .then(response => response.json())
         .then(data => {
@@ -607,10 +579,8 @@ function confirmPayment() {
                 return;
             }
 
-            // All validations passed → submit form
             const formData = new FormData(document.querySelector('form'));
 
-            // Debug: Log form data
             console.log('Form Data:', Object.fromEntries(formData));
 
             fetch('confirm_booking.php', {
@@ -637,7 +607,6 @@ function confirmPayment() {
         });
 }
 
-// Show Validation Modal (for general errors)
 function showValidationModal(message) {
     document.getElementById('validation-message').textContent = message;
     document.getElementById('validation-modal').style.display = 'flex';
@@ -647,7 +616,6 @@ function closeValidationModal() {
     document.getElementById('validation-modal').style.display = 'none';
 }
 
-// Show Duplicate Modal (for duplicate reference number)
 function showDuplicateModal() {
     document.getElementById('duplicate-modal').style.display = 'flex';
 }
@@ -656,7 +624,6 @@ function closeDuplicateModal() {
     document.getElementById('duplicate-modal').style.display = 'none';
 }
 
-// Show Booking Success Modal
 function showBookingSuccessModal() {
     document.getElementById('booking-result-message').textContent = '✅ Your booking has been confirmed!';
     document.getElementById('booking-result-modal').style.display = 'flex';
@@ -665,7 +632,6 @@ function showBookingSuccessModal() {
     }, 3000);
 }
 
-// Show Booking Error Modal
 function showBookingErrorModal() {
     document.getElementById('booking-result-message').textContent = '❌ An error occurred. Please try again.';
     document.getElementById('booking-result-modal').style.display = 'flex';
@@ -674,12 +640,10 @@ function showBookingErrorModal() {
     }, 3000);
 }
 
-// Close Booking Result Modal
 function closeBookingResultModal() {
     document.getElementById('booking-result-modal').style.display = 'none';
 }
 
-// Initialize on page load
 window.addEventListener('DOMContentLoaded', () => {
     calculatePayment();
 });

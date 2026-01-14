@@ -1,6 +1,10 @@
 <?php
 session_start();
-include 'config.php';
+
+// ✅ Correct include path
+require_once __DIR__ . '/../app/config/config.php';
+// or if you use db_connect.php
+// require_once __DIR__ . '/../app/config/db_connect.php';
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
@@ -82,7 +86,7 @@ $stmt->close();
 html, body { height: 100%; width: 100%; }
 body {
     font-family: Arial, sans-serif;
-    background: url('1.png') no-repeat center center fixed;
+    background: url('assets/images/1.png') no-repeat center center fixed;
     background-size: cover;
     color: white;
     min-height: 100vh;

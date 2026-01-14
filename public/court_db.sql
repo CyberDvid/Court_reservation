@@ -1,9 +1,7 @@
--- Disable foreign key checks to avoid constraint errors during table drops
+
 SET foreign_key_checks = 0;
 
--- -------------------------------------
--- Drop Tables if they Exist
--- -------------------------------------
+
 DROP TABLE IF EXISTS `events`;
 DROP TABLE IF EXISTS `reviews`;
 DROP TABLE IF EXISTS `notifications`;
@@ -11,13 +9,12 @@ DROP TABLE IF EXISTS `payments`;
 DROP TABLE IF EXISTS `bookings`;
 DROP TABLE IF EXISTS `courts`;
 DROP TABLE IF EXISTS `users`;
-Drop TABLE IF EXISTS `event_participants`;
 
 SET foreign_key_checks = 1;
 
--- -------------------------------------
--- Create Users Table
--- -------------------------------------
+
+-- Users Table
+
 CREATE TABLE IF NOT EXISTS `users` (
     id INT(11) NOT NULL AUTO_INCREMENT,
     first_name VARCHAR(100) NOT NULL,
@@ -32,15 +29,14 @@ CREATE TABLE IF NOT EXISTS `users` (
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Insert sample user data including admin
+-- Sample users
 INSERT INTO `users` (`first_name`, `middle_name`, `last_name`, `contact_number`, `username`, `password`, `user_type`, `status`)
 VALUES
 ('John', 'Nambatac', 'Casinillo', '09350336101', 'devs', '$2y$10$sCJb6f2hsl0E/EDEqlixn.Ol3ilsKMyVO1V9yThcQqR.', 'user', 'Approved'),
 ('Admin', '', 'User', '09123456789', 'admin', '$2y$10$wQH9UhCp/BVuoIkn2Ml.M.FMXvb2hDKEtUsZgctOL6C4lRiM.VWz2', 'admin', 'Approved');
 
--- -------------------------------------
--- Create Courts Table
--- -------------------------------------
+
+-- Courts Table
 CREATE TABLE IF NOT EXISTS `courts` (
     id INT(11) NOT NULL AUTO_INCREMENT,
     court_name VARCHAR(100) NOT NULL UNIQUE,
@@ -51,13 +47,16 @@ CREATE TABLE IF NOT EXISTS `courts` (
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Insert sample courts
+-- courts
 INSERT INTO `courts` (`court_name`, `status`) VALUES 
-('Court 1', 'Available'), ('Court 2', 'Available'), ('Court 3', 'Under Maintenance'), ('Court 4', 'Available');
+('Court 1', 'Available'), 
+('Court 2', 'Available'), 
+('Court 3', 'Under Maintenance'), 
+('Court 4', 'Available');
 
--- -------------------------------------
--- Create Bookings Table
--- -------------------------------------
+
+-- Bookings Table
+
 CREATE TABLE IF NOT EXISTS `bookings` (
     id INT(11) NOT NULL AUTO_INCREMENT,
     user_id INT(11) NOT NULL,
@@ -79,14 +78,14 @@ CREATE TABLE IF NOT EXISTS `bookings` (
     FOREIGN KEY (`court_id`) REFERENCES `courts`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Insert sample booking data
+
 INSERT INTO `bookings` (`user_id`, `court_id`, `fullname`, `contact_number`, `date`, `start_time`, `end_time`, `hours`, `players`, `payment_method`, `reference_no`, `total_payment`, `status`)
 VALUES
 (1, 1, 'John Casinillo', '09350336101', '2025-03-15', '14:00:00', '16:00:00', 2, 4, 'GCash', 'GC123456', 300.00, 'Confirmed');
 
--- -------------------------------------
--- Create Payments Table
--- -------------------------------------
+
+-- Payments Table
+
 CREATE TABLE IF NOT EXISTS `payments` (
     id INT(11) NOT NULL AUTO_INCREMENT,
     booking_id INT(11) NOT NULL,
@@ -101,14 +100,14 @@ CREATE TABLE IF NOT EXISTS `payments` (
     FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Insert sample payment data
+
 INSERT INTO `payments` (`booking_id`, `user_id`, `amount`, `payment_method`, `reference_no`, `status`)
 VALUES
 (1, 1, 300.00, 'GCash', 'GC123456', 'Confirmed');
 
--- -------------------------------------
--- Create Notifications Table
--- -------------------------------------
+
+-- Notifications Table
+
 CREATE TABLE IF NOT EXISTS `notifications` (
     id INT(11) NOT NULL AUTO_INCREMENT,
     user_id INT(11) NOT NULL,
@@ -119,16 +118,16 @@ CREATE TABLE IF NOT EXISTS `notifications` (
     FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- -------------------------------------
--- Create Reviews Table
--- -------------------------------------
+
+-- Reviews Table
+
 CREATE TABLE IF NOT EXISTS `reviews` (
     id INT(11) NOT NULL AUTO_INCREMENT,
     user_id INT(11) NOT NULL,
     court_id INT(11) NOT NULL,
     booking_id INT(11) NOT NULL,
     rating TINYINT NOT NULL CHECK (rating >= 1 AND rating <= 5),
-    comment TEXT NULL,
+    comment TEXT DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
@@ -137,23 +136,40 @@ CREATE TABLE IF NOT EXISTS `reviews` (
     UNIQUE KEY unique_review_per_booking (`user_id`, `booking_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- -------------------------------------
--- Create Session Logs Table
--- -------------------------------------
-CREATE TABLE IF NOT EXISTS `session_logs` (
+
+
+--Events Table
+
+CREATE TABLE IF NOT EXISTS `events` (
     id INT(11) NOT NULL AUTO_INCREMENT,
-    booking_id INT(11) NOT NULL,
-    court_id INT(11) NOT NULL,
-    user_id INT(11) NOT NULL,
-    session_status ENUM('started','in_progress','ended') DEFAULT 'started',
-    started_at DATETIME DEFAULT NULL,
-    ended_at DATETIME DEFAULT NULL,
+    name VARCHAR(255) NOT NULL,
+    event_date DATE NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    type VARCHAR(100) NOT NULL,
+    status ENUM('Pending','Approved','Cancelled') DEFAULT 'Pending',
+    description TEXT DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (`id`),
-    FOREIGN KEY (`booking_id`) REFERENCES `bookings`(`id`) ON DELETE CASCADE,
-    FOREIGN KEY (`court_id`) REFERENCES `courts`(`id`) ON DELETE CASCADE,
-    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+    PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Commit
+-- Event Participants Table
+CREATE TABLE IF NOT EXISTS `event_participants` (
+    id INT(11) NOT NULL AUTO_INCREMENT,
+    event_id INT(11) NOT NULL,
+    user_id INT(11) NOT NULL,
+    contact_number VARCHAR(15) NOT NULL,
+    category VARCHAR(100) DEFAULT NULL,
+    entry_type VARCHAR(50) DEFAULT NULL,
+    team_name VARCHAR(100) DEFAULT NULL,
+    status ENUM('Pending','Approved','Rejected') DEFAULT 'Pending',
+    joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    play_type VARCHAR(50) DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    FOREIGN KEY (`event_id`) REFERENCES `events`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+    UNIQUE KEY unique_event_user (`event_id`, `user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
 COMMIT;

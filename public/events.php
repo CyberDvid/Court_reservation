@@ -1,24 +1,20 @@
 <?php
 session_start();
-include 'config.php';
+require_once __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/config/config.php';
 
-// ✅ Redirect if not logged in
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
     exit();
 }
-
-// ✅ Session values used for autofill (Adjust if different)
 $user_id = $_SESSION['user_id'];
 $username = $_SESSION['username'] ?? '';
 $contact = $_SESSION['contact'] ?? '';
 
-// ✅ If form is submitted (Join Event logic)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['event_id'])) {
     $event_id = $_POST['event_id'];
     $category = $_POST['category'];
 
-    // ✅ Check if already joined
     $check = $conn->prepare("SELECT id FROM event_participants WHERE event_id = ? AND user_id = ?");
     $check->bind_param("ii", $event_id, $user_id);
     $check->execute();
@@ -28,8 +24,6 @@ if ($check_result->num_rows === 0) {
     $contact_number = $_POST['contact_number'] ?? '';
     $play_type = $_POST['play_type'] ?? 'single';
     $team_name = ($play_type === 'doubles') ? ($_POST['team_name'] ?? '') : '';
-
-    // ✅ Insert participant with all details
     $insert = $conn->prepare("
         INSERT INTO event_participants 
         (event_id, user_id, category, contact_number, play_type, team_name, status)
@@ -39,16 +33,13 @@ if ($check_result->num_rows === 0) {
     $insert->execute();
 }
 
-    // ✅ Refresh page to update button state
     header("Location: " . $_SERVER['PHP_SELF']);
     exit();
 }
 
-// ✅ Fetch events
 $sql = "SELECT * FROM events ORDER BY event_date ASC";
 $result = $conn->query($sql);
 
-// ✅ Fetch events user already joined
 $joined_events = [];
 $joined_check = $conn->prepare("SELECT event_id FROM event_participants WHERE user_id = ?");
 $joined_check->bind_param("i", $user_id);
@@ -65,70 +56,104 @@ while ($row = $joined_res->fetch_assoc()) {
     <meta charset="UTF-8" />
     <title>Events - Badminton Court</title>
     <style>
+        :root {
+            --primary: #007D14;
+            --primary-dark: #005a0a;
+            --secondary: #FF6600;
+            --bg: #0A1F1C;
+            --card-bg: rgba(255,255,255,0.95);
+            --text: #333;
+            --shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: Arial, sans-serif;
-            background: url('1.png');
-            background-size: cover;
-            padding: 0;
-            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
         }
 
-        .page-header {
-            background-color: #007D14;
-            padding: 15px 0;
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 15px;
             text-align: center;
-            font-weight: bold;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
         }
 
-        .page-header h2 {
-            margin: 0;
-            color: white;
-            font-size: 22px;
-            letter-spacing: 1px;
+        .events-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
         }
 
-        table {
-            width: 90%;
-            margin: 30px auto;
-            border-collapse: collapse;
-            background: rgba(255,255,255,0.9);
-            border-radius: 10px;
-            overflow: hidden;
+        .event-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
         }
 
-        th, td {
-            padding: 12px;
-            border: 1px solid #ddd;
-            text-align: left;
+        .event-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
         }
 
-        th {
-            background: #007D14;
-            color: white;
-            text-transform: uppercase;
+        .event-card h3 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 20px;
         }
 
-        button, select {
-            background: #007D14;
+        .event-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .event-meta span {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .event-desc {
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .join-btn {
+            background: var(--primary);
             color: white;
             border: none;
-            padding: 8px 12px;
+            padding: 10px 20px;
+            border-radius: 6px;
             cursor: pointer;
-            border-radius: 4px;
+            font-weight: bold;
+            width: 100%;
+            transition: all 0.3s;
         }
 
-        button:disabled {
-            background: gray;
+        .join-btn:hover:not(:disabled) {
+            background: var(--primary-dark);
+        }
+
+        .join-btn:disabled {
+            background: #ccc;
             cursor: not-allowed;
         }
 
-        button:hover:not(:disabled) { background: #005a0a; }
-
-        /* Modal */
         .modal {
             display: none;
             position: fixed;
-            left: 0; top: 0; right: 0; bottom: 0;
+            top: 0; left: 0; right: 0; bottom: 0;
             background: rgba(0,0,0,0.6);
             justify-content: center;
             align-items: center;
@@ -138,14 +163,16 @@ while ($row = $joined_res->fetch_assoc()) {
         .modal-content {
             background: white;
             padding: 25px;
-            border-radius: 6px;
+            border-radius: 10px;
             width: 350px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+            max-width: 90%;
+            box-shadow: 0 0 15px rgba(0,0,0,0.3);
         }
 
         .modal-content h3 {
+            color: var(--primary);
             margin-bottom: 20px;
-            color: #007D14;
+            text-align: center;
         }
 
         .form-group {
@@ -156,31 +183,18 @@ while ($row = $joined_res->fetch_assoc()) {
             display: block;
             margin-bottom: 5px;
             font-weight: bold;
+            color: #333;
         }
 
-        .modal-content input, 
+        .modal-content input,
         .modal-content select {
             width: 100%;
             padding: 10px;
-            margin-bottom: 15px;
             border: 1px solid #ccc;
-            border-radius: 4px;
-            box-sizing: border-box;
+            border-radius: 6px;
+            font-size: 14px;
         }
 
-        /* Update select styles in modal */
-        .modal-content select {
-            width: 100%;
-            padding: 10px;
-            margin-bottom: 15px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            box-sizing: border-box;
-            background: white;    /* Change from green to white */
-            color: #333;         /* Change text color to dark */
-        }
-
-        /* Update radio button and form group styles */
         .radio-group {
             display: flex;
             gap: 20px;
@@ -209,6 +223,7 @@ while ($row = $joined_res->fetch_assoc()) {
             display: block;
             font-weight: bold;
             margin-bottom: 10px;
+            color: #333;
         }
 
         .team-name-group {
@@ -231,51 +246,63 @@ while ($row = $joined_res->fetch_assoc()) {
         .modal-buttons button {
             flex: 1;
             padding: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .submit-btn {
+            background: var(--primary);
+            color: white;
+        }
+
+        .cancel-btn {
+            background: #ccc;
+        }
+
+        @media (max-width: 768px) {
+            .events-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
 <body>
 
-<div class="page-header">
-    <h2>BADMINTON EVENTS</h2>
+<div class="header">
+    <h2>EVENTS</h2>
 </div>
 
-<table>
-    <thead>
-        <tr>
-            <th>Event</th>
-            <th>Date</th>
-            <th>Start Time</th>
-            <th>End Time</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        <?php if ($result && $result->num_rows > 0): ?>
-            <?php while($event = $result->fetch_assoc()): ?>
-                <tr>
-                    <td><?= htmlspecialchars($event['name']) ?></td>
-                    <td><?= date('M d, Y', strtotime($event['event_date'])) ?></td>
-                    <td><?= date('h:i A', strtotime($event['start_time'])) ?></td>
-                    <td><?= date('h:i A', strtotime($event['end_time'])) ?></td>
-                    <td><?= htmlspecialchars($event['type']) ?></td>
-                    <td><?= htmlspecialchars($event['description']) ?></td>
-                    <td>
-                        <?php if (in_array($event['id'], $joined_events)): ?>
-                            <button disabled>Joined</button>
-                        <?php else: ?>
-                            <button onclick="openModal(<?= $event['id'] ?>, '<?= htmlspecialchars(addslashes($event['name'])) ?>')">Join</button>
-                        <?php endif; ?>
-                    </td>
-                </tr>
-            <?php endwhile; ?>
-        <?php else: ?>
-            <tr><td colspan="7" style="text-align:center;">No upcoming events.</td></tr>
-        <?php endif; ?>
-    </tbody>
-</table>
+<div class="events-grid">
+    <?php if ($result && $result->num_rows > 0): ?>
+        <?php while($event = $result->fetch_assoc()): ?>
+            <div class="event-card">
+                <h3><?= htmlspecialchars($event['name']) ?></h3>
+                <div class="event-meta">
+                    <span><i class="fas fa-calendar-day"></i> <?= date('M d, Y', strtotime($event['event_date'])) ?></span>
+                    <span><i class="fas fa-clock"></i> <?= date('h:i A', strtotime($event['start_time'])) ?> - <?= date('h:i A', strtotime($event['end_time'])) ?></span>
+                </div>
+                <div class="event-meta">
+                    <span><i class="fas fa-tag"></i> <?= htmlspecialchars($event['type']) ?></span>
+                </div>
+                <div class="event-desc">
+                    <?= htmlspecialchars($event['description']) ?>
+                </div>
+                <button class="join-btn" 
+                    <?= in_array($event['id'], $joined_events) ? 'disabled' : '' ?>
+                    onclick="openModal(<?= $event['id'] ?>, '<?= htmlspecialchars(addslashes($event['name'])) ?>')">
+                    <?= in_array($event['id'], $joined_events) ? 'Joined' : 'Join Event' ?>
+                </button>
+            </div>
+        <?php endwhile; ?>
+    <?php else: ?>
+        <div class="event-card">
+            <h3>No Events Found</h3>
+            <p>There are no upcoming events at this time.</p>
+        </div>
+    <?php endif; ?>
+</div>
 
 <!-- MODAL -->
 <div id="joinModal" class="modal">
@@ -286,12 +313,12 @@ while ($row = $joined_res->fetch_assoc()) {
             
             <div class="form-group">
                 <label>Username</label>
-                <input type="text" name="username" value="<?= htmlspecialchars($username) ?>">
+                <input type="text" name="username" value="<?= htmlspecialchars($username) ?>" readonly>
             </div>
 
             <div class="form-group">
                 <label>Contact Number</label>
-                <input type="text" name="contact_number" value="<?= htmlspecialchars($contact) ?>">
+                <input type="text" name="contact_number" value="<?= htmlspecialchars($contact) ?>" required>
             </div>
 
             <div class="form-group">
@@ -326,12 +353,14 @@ while ($row = $joined_res->fetch_assoc()) {
             </div>
 
             <div class="modal-buttons">
-                <button type="submit">Submit</button>
-                <button type="button" onclick="closeModal()" style="background:#ccc;">Cancel</button>
+                <button type="submit" class="submit-btn">Submit</button>
+                <button type="button" class="cancel-btn" onclick="closeModal()">Cancel</button>
             </div>
         </form>
     </div>
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
 
 <script>
 function openModal(eventId, eventName) {
