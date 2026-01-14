@@ -143,7 +143,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       display: flex;
       justify-content: center;
       align-items: center;
-      background: url('1.png') no-repeat center center/cover;
+      background: url('assets/images/1.png') no-repeat center center/cover;
       background-attachment: fixed;
       min-height: 100vh;
     }
